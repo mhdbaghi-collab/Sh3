@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>مدیریت کلینیک دکتر شیرین</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/persian-date/1.0.6/persian-date.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/persian-datepicker/1.2.0/js/persian-datepicker.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/persian-datepicker/1.2.0/css/persian-datepicker.min.css" />
+<style>
+body {font-family:Tahoma;background:#f4f4f4;margin:0}
+header {background:#7b1fa2;color:#fff;text-align:center;padding:10px;}
+nav {background:#9c27b0;padding:10px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+nav button {background:#fff;color:#7b1fa2;border:none;padding:6px 12px;border-radius:5px;cursor:pointer;}
+.card {background:#fff;padding:10px;margin:10px;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,0.1);}
+label{display:block;margin-top:5px;font-weight:bold;}
+input,select,textarea,button{padding:5px;margin:5px 0;width:100%;border:1px solid #ccc;border-radius:4px;}
+table{width:100%;border-collapse:collapse;}
+th,td{border:1px solid #ccc;padding:5px;text-align:center;}
+th{background:#e1bee7;}
+.warning{background:#ffcccc;}
+.hidden{display:none;}
+</style>
+</head>
+<body>
+<header><h2>مدیریت کلینیک دکتر شیرین</h2></header>
+
+<div id="loginSection" class="card" style="max-width:300px;margin:20px auto;">
+<h3>ورود</h3>
+<label>نام کاربری</label><input id="login_user">
+<label>رمز عبور</label><input id="login_pass" type="password">
+<button onclick="login()">ورود</button>
+<p id="loginMsg" style="color:red;"></p>
+</div>
+
+<div id="app" style="display:none;">
+<nav>
+<button onclick="showSection('clients')">کلاینت‌ها</button>
+<button onclick="showSection('fillers')">مدیریت فیلر</button>
+<button onclick="showSection('appointments')">نوبت‌دهی</button>
+<button id="userMngBtn" onclick="showSection('users')" class="hidden">مدیریت کاربران</button>
+<button onclick="logout()">خروج</button>
+</nav>
+
+<section id="clients">
+<div class="card">
+<h3>➕ افزودن کلاینت</h3>
+<label>نام*</label><input id="p_name">
+<label>شماره پرونده*</label><input id="p_fileNo" oninput="forceEnglishDigits(this)">
+<label>سن</label><input id="p_age" type="number" oninput="forceEnglishDigits(this)">
+<label>کد ملی</label><input id="p_nationalId" oninput="forceEnglishDigits(this)">
+<label>شماره تماس</label><input id="p_phone" oninput="forceEnglishDigits(this)">
+<label>آدرس</label><textarea id="p_address"></textarea>
+<label>شرح حال</label><textarea id="p_history"></textarea>
+<label><input id="p_specialDisease" type="checkbox"> بیماری خاص</label>
+<button onclick="addClient()">ثبت</button>
+<p id="clientMsg" style="color:red;"></p>
+</div>
+<div class="card">
+<h3>🔍 جستجو</h3>
+<input id="clientSearch" oninput="renderClients(this.value)">
+</div>
+<div class="card"><h3>لیست کلاینت‌ها</h3><div id="clientList"></div></div>
+</section>
+
+<section id="fillers" style="display:none;">
+<div class="card">
+<h3>➕ افزودن نوع فیلر</h3>
+<label>نام فیلر جدید</label>
+<input id="new_filler_name" type="text">
+<button onclick="addFillerType()">ثبت نام فیلر</button>
+</div>
+<div class="card">
+<h3>📦 مدیریت موجودی فیلر</h3>
+<label>انتخاب فیلر</label>
+<select id="select_filler"></select>
+<label>تاریخ ثبت (شمسی)</label>
+<input id="stock_date" class="pdate">
+<label>میزان تغییر موجودی (+ اضافه / - کم کردن)</label>
+<input id="stock_change" type="number" oninput="forceEnglishDigits(this)">
+<label>تاریخ انقضا (میلادی)</label>
+<input id="stock_expire" type="date">
+<button onclick="updateStock()">ثبت موجودی</button>
+</div>
+<div class="card">
+<h3>📋 موجودی فیلرها</h3>
+<button onclick="window.print()">🖨 چاپ جدول</button>
+<div id="fillerTable"></div>
+</div>
+</section>
+
+<section id="appointments" style="display:none;">
+<div class="card">
+<h3>نوبت جدید</h3>
+<select id="a_client"></select>
+<label>تاریخ</label><input id="a_date" class="pdate">
+<label>ساعت</label>
+<select id="a_time"></select>
+<label>شرح حال</label><input id="a_service">
+<button onclick="addAppointment()">ثبت</button>
+<p id="apptMsg" style="color:red;"></p>
+</div>
+<div class="card"><h3>لیست نوبت‌ها</h3><div id="appointmentList"></div></div>
+<div class="card">
+<h3>📅 جدول ماهیانه</h3>
+<label>انتخاب ماه</label>
+<select id="monthSelect"></select>
+<button onclick="renderMonthTable()">نمایش</button>
+<button onclick="window.print()">🖨 چاپ</button>
+<div id="monthTable"></div>
+</div>
+</section>
+
+<section id="users" style="display:none;">
+<div class="card">
+<h3>➕ افزودن کاربر</h3>
+<label>نام کاربری</label><input id="u_username">
+<label>رمز</label><input id="u_password" type="password">
+<label>نقش</label>
+<select id="u_role"><option value="admin">مدیر</option><option value="staff">کاربر</option></select>
+<button onclick="addUser()">ثبت</button>
+</div>
+<div class="card"><h3>لیست کاربران</h3><div id="userList"></div></div>
+</section>
+
+</div>
+
+<script>
+let data=JSON.parse(localStorage.getItem('clinicData')||'{"clients":[],"fillers":[],"appointments":[],"holidays":[],"users":[{"username":"admin","password":"2205","role":"admin"}]}');
+let currentUser=null;
+function saveData(){localStorage.setItem('clinicData',JSON.stringify(data));}
+function logout(){currentUser=null;document.getElementById('app').style.display='none';document.getElementById('loginSection').style.display='block';}
+function login(){
+let u=document.getElementById('login_user').value.trim();
+let p=document.getElementById('login_pass').value.trim();
+let usr=data.users.find(x=>x.username===u && x.password===p);
+if(!usr){document.getElementById('loginMsg').innerText='اطلاعات نادرست';return;}
+currentUser=usr;
+document.getElementById('loginSection').style.display='none';
+document.getElementById('app').style.display='block';
+if(currentUser.role==='admin'){document.getElementById('userMngBtn').classList.remove('hidden');}
+showSection('clients');
+}
+function showSection(sec){
+document.querySelectorAll('#app section').forEach(s=>s.style.display='none');
+document.getElementById(sec).style.display='block';
+if(sec==='clients') renderClients();
+if(sec==='fillers'){renderFillerDropdown();renderTable();}
+if(sec==='appointments'){renderAppointments();populateHours();populateMonths();}
+if(sec==='users') renderUsers();
+}
+function addClient(){
+let name=document.getElementById('p_name').value.trim();
+let file=document.getElementById('p_fileNo').value.trim();
+if(!name||!file){document.getElementById('clientMsg').innerText='نام و شماره پرونده الزامی است';return;}
+if(data.clients.find(c=>c.fileNo===file)){document.getElementById('clientMsg').innerText='شماره پرونده تکراری';return;}
+data.clients.push({id:Date.now(),name,fileNo:file,age:document.getElementById('p_age').value,nationalId:document.getElementById('p_nationalId').value,phone:document.getElementById('p_phone').value,address:document.getElementById('p_address').value,history:document.getElementById('p_history').value,specialDisease:document.getElementById('p_specialDisease').checked,visits:[]});
+saveData();renderClients();
+}
+function renderClients(search=''){
+let html='<table><tr><th>نام</th><th>پرونده</th><th>تلفن</th><th>کد ملی</th></tr>';
+data.clients.forEach(c=>{if(search && !c.name.includes(search) && !(c.fileNo||"").includes(search))return;
+html+=`<tr><td>${c.name}</td><td>${c.fileNo}</td><td>${c.phone||''}</td><td>${c.nationalId||''}</td></tr>`;});
+document.getElementById('clientList').innerHTML=html;updateClientDropdown();
+}
+function addFillerType(){
+let name=document.getElementById('new_filler_name').value.trim();
+if(!name){alert('نام وارد نشد');return;}
+if(data.fillers.find(f=>f.name===name)){alert('تکراری است');return;}
+data.fillers.push({id:Date.now(),name,total:0,expire:"",records:[]});
+saveData();renderFillerDropdown();renderTable();
+document.getElementById('new_filler_name').value="";
+}
+function renderFillerDropdown(){
+document.getElementById('select_filler').innerHTML=data.fillers.map(f=>`<option value="${f.id}">${f.name}</option>`).join('');
+}
+function updateStock(){
+let fid=parseInt(document.getElementById('select_filler').value);
+let f=data.fillers.find(x=>x.id===fid);
+let change=parseFloat(document.getElementById('stock_change').value)||0;
+f.total+=change;if(f.total<0) f.total=0;
+let recordDate=document.getElementById('stock_date').value;
+let expire=document.getElementById('stock_expire').value;
+f.expire=expire;
+f.records.push({date:recordDate,change,expire});
+saveData();renderTable();
+}
+function renderTable(){
+let html='<table><tr><th>نام فیلر</th><th>موجودی</th><th>تاریخ انقضا (میلادی)</th><th>آخرین ثبت (شمسی)</th></tr>';
+let today=new Date();
+data.fillers.forEach(f=>{
+let warn="";
+if(f.expire){
+let expDate=new Date(f.expire);
+let diff=(expDate-today)/(1000*60*60*24);
+if(diff<=120) warn=" warning";
+}
+let lastRec=f.records.length>0?f.records[f.records.length-1].date:"";
+html+=`<tr class="${warn}"><td>${f.name}</td><td>${f.total}</td><td>${f.expire||''}</td><td>${lastRec}</td></tr>`;
+});
+html+='</table>';document.getElementById('fillerTable').innerHTML=html;
+updateClientDropdown();
+}
+function updateClientDropdown(){
+document.getElementById('a_client').innerHTML=data.clients.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+}
+function populateHours(){
+let times=[];for(let h=9;h<18;h++){times.push(`${h}:00`);times.push(`${h}:30`);}
+document.getElementById('a_time').innerHTML=times.map(t=>`<option value="${t}">${t}</option>`).join('');
+}
+function addAppointment(){
+let cid=parseInt(document.getElementById('a_client').value);
+let date=document.getElementById('a_date').value;
+let time=document.getElementById('a_time').value;
+// check duplicate
+if(data.appointments.find(a=>a.date===date && a.time===time)){
+document.getElementById('apptMsg').innerText='این زمان قبلا رزرو شده است';return;
+}
+let c=data.clients.find(x=>x.id===cid);
+data.appointments.push({clientName:c.name,date,time,service:document.getElementById('a_service').value});
+saveData();renderAppointments();document.getElementById('apptMsg').innerText='';
+}
+function renderAppointments(){
+let html='<table><tr><th>کلاینت</th><th>تاریخ</th><th>ساعت</th><th>شرح حال</th></tr>';
+data.appointments.forEach(a=>{html+=`<tr><td>${a.clientName}</td><td>${a.date}</td><td>${a.time}</td><td>${a.service}</td></tr>`;});
+html+='</table>';document.getElementById('appointmentList').innerHTML=html;
+}
+function populateMonths(){
+let months=[];for(let m=1;m<=12;m++){months.push(m);}
+document.getElementById('monthSelect').innerHTML=months.map(m=>`<option value="${m}">${m}</option>`).join('');
+}
+function renderMonthTable(){
+let m=parseInt(document.getElementById('monthSelect').value);
+let html='<table><tr><th>روز</th><th>ساعت/وضعیت</th></tr>';
+for(let d=1;d<=31;d++){
+let day= d<10?"0"+d:d;
+let dateStr=`1403/${m<10?"0"+m:m}/${day}`;
+let row="";
+let times=[];for(let h=9;h<18;h++){times.push(`${h}:00`);times.push(`${h}:30`);}
+row=times.map(t=>{
+if(data.holidays.includes(dateStr)) return `${t} تعطیل`;
+let ap=data.appointments.find(a=>a.date===dateStr && a.time===t);
+return ap?`${t} رزرو`: `${t} آزاد`;
+}).join('<br>');
+html+=`<tr><td>${dateStr}</td><td>${row}</td></tr>`;
+}
+html+='</table>';document.getElementById('monthTable').innerHTML=html;
+}
+function addUser(){
+if(currentUser.role!=='admin')return;
+data.users.push({username:document.getElementById('u_username').value,password:document.getElementById('u_password').value,role:document.getElementById('u_role').value});
+saveData();renderUsers();
+}
+function deleteUser(username){
+if(currentUser.role!=='admin')return;
+data.users=data.users.filter(u=>u.username!==username);
+saveData();renderUsers();
+}
+function renderUsers(){
+let html='<table><tr><th>نام کاربری</th><th>نقش</th><th>حذف</th></tr>';
+data.users.forEach(u=>{html+=`<tr><td>${u.username}</td><td>${u.role}</td><td><button onclick="deleteUser('${u.username}')">❌</button></td></tr>`;});
+html+='</table>';document.getElementById('userList').innerHTML=html;
+}
+function forceEnglishDigits(el){el.value=el.value.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));}
+function todayPersian(){return new persianDate().format('YYYY/MM/DD');}
+function initPDatePicker(){$('.pdate').persianDatepicker({format:'YYYY/MM/DD'});}
+window.onload=function(){
+document.getElementById('stock_date').value=todayPersian();
+initPDatePicker();
+}
+</script>
+</body>
+</html>
